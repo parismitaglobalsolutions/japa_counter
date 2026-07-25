@@ -1,0 +1,109 @@
+name: japa_counter
+description: "Japa Counter — a digital mala / mantra counter for daily prayer practice."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # Mobile-platform basics
+  shared_preferences: ^2.5.5
+  permission_handler: ^11.3.1
+  url_launcher: ^6.3.1
+  package_info_plus: ^8.3.0
+  http: ^1.2.1
+  share_plus: ^10.0.0
+
+  # God-request form: photo via Android Photo Picker (no storage
+  # permissions — see AndroidManifest notes) + native email intent so
+  # the image actually attaches (mailto: can't carry attachments).
+  image_picker: ^1.1.2
+  flutter_email_sender: ^7.0.0
+
+  # Real vibrator access — HapticFeedback.selectionClick silently no-ops
+  # on many Android devices when system touch-feedback is off.
+  vibration: ^3.1.3
+
+  # Mala-complete bell sound. Every call in SoundService is wrapped so a
+  # missing/corrupt asset or a platform audio failure never crashes the
+  # app — it just silently skips the sound.
+  audioplayers: ^6.1.0
+
+  # Per-god japa state + day-wise mala history.
+  hive: ^2.2.3
+  hive_flutter: ^1.1.0
+  intl: ^0.20.2
+
+  # Firebase: crash + analytics + remote config + FCM
+  firebase_core: ^4.10.0
+  firebase_crashlytics: ^5.2.3
+  firebase_analytics: ^12.4.2
+  firebase_remote_config: ^6.0.0
+  firebase_messaging: ^16.0.0
+
+  # Notifications (daily local + FCM foreground)
+  flutter_local_notifications: ^22.0.1
+  timezone: ^0.11.0
+
+  # Monetisation
+  google_mobile_ads: ^9.0.0
+
+  # In-app review + in-app update flows
+  in_app_review: ^2.0.10
+  in_app_update: ^4.2.3
+
+  # Image loading with on-disk byte cache. Powers ProgressiveImage
+  # (lib/widgets/progressive_image.dart) — keep it even if your first
+  # screen has no images; almost every app eventually needs it.
+  cached_network_image: ^3.4.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+  flutter_launcher_icons: ^0.14.1
+
+# Launcher icon generation. Run after replacing assets/app_logo.png:
+#   flutter pub get
+#   dart run flutter_launcher_icons
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/app_logo.png"
+  min_sdk_android: 21
+  # Saffron — picked to harmonise with the saffron-gold logo so the
+  # Android adaptive-icon mask (circle / squircle / rounded square)
+  # blends invisibly into the icon's outer edge instead of cropping
+  # to a contrasting halo.
+  adaptive_icon_background: "#FF8C1A"
+  adaptive_icon_foreground: "assets/app_logo.png"
+  remove_alpha_ios: true
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/app_logo.png
+    - assets/app_logo_full.png
+    - assets/mala/
+    - assets/sounds/
+
+  fonts:
+    # NotoSans bundled for offline Hindi/Gujarati/Devanagari/Bengali/etc.
+    # Falls back automatically when the active UI font lacks a glyph.
+    - family: NotoSans
+      fonts:
+        - asset: assets/fonts/NotoSans-Regular.ttf
+        - asset: assets/fonts/NotoSans-Bold.ttf
+          weight: 700
+    # Poppins as a clean default Latin font.
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/Poppins-Regular.ttf
+        - asset: assets/fonts/Poppins-Bold.ttf
+          weight: 700

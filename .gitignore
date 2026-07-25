@@ -27,3 +27,21 @@ doc/api/
 
 .flutter-plugins
 .flutter-plugins-dependencies
+
+# ── Secrets — never commit these ──────────────────────────────────────
+# Real API keys / AdMob IDs, injected via --dart-define-from-file at
+# build time. secrets.example.json (placeholders only) stays tracked.
+secrets.json
+
+# Firebase config — contains project-specific API keys. Each dev/CI
+# environment should supply their own from the Firebase console.
+**/google-services.json
+**/GoogleService-Info.plist
+
+# Obfuscation de-mangling maps from release builds — can reverse crash
+# reports back to original symbol names, keep private.
+symbols/
+
+# IDE project files — machine-local, not meant to be shared.
+.idea/
+*.iml

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Colour resources referenced from AndroidManifest meta-data and
+  AndroidNotificationDetails. `notification_color` tints the white
+  notification icon to match the brand (AppColors.primary in Dart).
+-->
+<resources>
+    <color name="notification_color">#FF7A00</color>
+</resources>

@@ -1,0 +1,18 @@
+# Release-signing config. Copy this file to `android/key.properties`
+# (git-ignored) and fill in your real values. Without this file the app
+# falls back to debug signing, which works for development but cannot be
+# uploaded to the Play Store.
+#
+# Generate a keystore once:
+#   keytool -genkey -v \
+#       -keystore ~/.android/japa-counter-upload.jks \
+#       -keyalg RSA -keysize     2048 -validity 10000 \
+#       -alias upload
+#
+# Then fill in the four values below. Keep this file off the network —
+# treat it like a password.
+
+storeFile=/absolute/path/to/japa-counter-upload.jks
+storePassword=CHANGE_ME
+keyAlias=upload
+keyPassword=CHANGE_ME
