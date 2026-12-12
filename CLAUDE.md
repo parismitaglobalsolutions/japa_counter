@@ -1,7 +1,9 @@
 # CLAUDE.md
 
 Handover for future Claude Code sessions on **Japa Counter**. Read this first.
-Last refreshed: 2026-12-12 (before the move from the Windows PC to the Mac).
+Last refreshed: 2026-12-12, on the Mac, right after the move from the Windows PC.
+The project now lives only on the Mac, at `~/Documents/GitHub/japa_counter`; the
+Windows copy is a spare that is no longer built or committed from.
 
 ## What this app is
 
@@ -23,19 +25,25 @@ UI in Hindi (default), English and Gujarati. Ad-supported (bottom banner only).
 
 | Branch | What it holds |
 |---|---|
-| `main` | Source of the **live** 1.0.0+1 release. Keep it that way until a newer release is phone-tested. |
+| `main` | Source of the **live** 1.0.0+1 release. Keep it that way until a newer release is phone-tested. Its Gradle 8.14 does **not** run on the Mac's Java 25, so `main` no longer builds on the Mac as it is. |
+| `toolchain-upgrade` | `main` + the Mac toolchain (pushed 2026-12-12): Gradle 9.5.0, AGP 9.3.1, Kotlin 2.4.20, `kotlin { compilerOptions { jvmTarget = JVM_17 } }`, `flutter_email_sender` 7 → 8 (AGP 9 rejected 7.0.0's compileSdk 33; same Dart and Android code). Debug APK and release AAB build, signed with the same upload key. **Not yet phone-tested.** |
 | `notifications` | Untested work, **not yet on a real phone**: announcement push links, idle usage reminder (`android_alarm_manager_plus`, reboot-survival via `RECEIVE_BOOT_COMPLETED`), generic notification pre-prompt with a separate daily-reminder toggle, notifications-off banner on Home (MethodChannel deep link in `MainActivity.kt`), analytics parameter fixes, parallel startup, `pubspec.lock` tracked, deities Shani/Mahaperiyava/Sitaram/Chandra in `firebase/remote_config.json`. |
 
 Before merging `notifications` into `main` or shipping it: build a **release** AAB and
 test it on a real phone (reminder firing, reboot survival, the settings deep link,
 link-carrying pushes in foreground/background/killed states).
 
-**Moving to the Mac (2026-12):** the project moves to `GitHub/japa_counter` on the
-Mac, following `MOVE_TO_MAC_PLAYBOOK.md`. Rule there: use the Mac's newest tools and
-upgrade the project on a separate `toolchain-upgrade` branch — Gradle 8.14 must go to
-9.x for the newest Java, and `kotlinOptions { jvmTarget }` must become
-`kotlin { compilerOptions { … } }`. Windows paths and `.ps1` mentions in this file
-get refreshed for the Mac afterwards (playbook prompt P5).
+Before merging `toolchain-upgrade` into `main`: test a **release** build from it on a
+real phone (Play internal testing): ads, Remote Config deities and images, the counter's
+vibration and completion bell, in-app update, notifications, and "Suggest a Deity" with
+a photo attached (its email plugin changed). `notifications` is still on the old
+toolchain: merge `toolchain-upgrade` into it before building it on the Mac.
+
+**Tool rule (owner's decision, 2026-12-12):** use the Mac's newest installed tools, and
+install the newest stable release of anything missing. Never install old versions
+(no FVM pin to an old Flutter, no `openjdk@17/21` to keep an old Gradle alive);
+upgrade the project instead, on its own branch, and phone-test a release build before
+merging.
 
 ## Hard rules for Claude
 
@@ -163,14 +171,23 @@ Requests arrive by email as `God / Goddess: … / Shloka: … / App language: �
 
 - Firebase Crashlytics + Google Services Gradle plugins; R8 minify + resource shrink in
   release (`proguard-rules.pro`).
-- Signing: `android/key.properties` (git-ignored) → keystore `japa_counter_key.jks`
-  in the user's home folder (its `storeFile` line holds the absolute path). Debug
-  signing is the fallback when `key.properties` is missing.
+- Signing: `android/key.properties` (git-ignored, `chmod 600`) → keystore
+  `~/japa_counter_key.jks` (`chmod 600`; its `storeFile` line holds the absolute
+  path). Debug signing is the fallback when `key.properties` is missing. Upload key
+  alias `upload`, SHA1 `71:B3:92:79:07:4F:F3:90:76:A1:38:09:0F:5D:3A:C6:75:9C:FF:32`;
+  check a bundle with
+  `keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab | grep -E "Owner|SHA1"`
+  (`keytool` comes from Android Studio's bundled Java, already on `PATH`).
 - Manifest on `main`: `POST_NOTIFICATIONS` only (plus the stripped media permissions);
   FileProvider + `mailto`/`SEND` queries for the request form; FCM icon/colour/channel
   meta-data; real AdMob App ID.
-- Versions of the live build: Flutter 3.41.7, Dart 3.11.5, Gradle 8.14, AGP 8.11.1,
-  Kotlin 2.2.20, Java 17, minSdk 24 / targetSdk 36 (Flutter defaults).
+- Versions of the live build (Windows, a record only): Flutter 3.41.7, Dart 3.11.5,
+  Gradle 8.14, AGP 8.11.1, Kotlin 2.2.20, Java 17 target, minSdk 24 / targetSdk 36
+  (Flutter defaults).
+- The Mac's tools: Flutter 3.50.1 stable / Dart 3.14.0 (FVM's global default, so
+  plain `flutter` works; the project pins nothing), Android Studio's bundled Java 25,
+  Android SDK in `~/Library/Android/sdk`. `toolchain-upgrade` builds with Gradle 9.5.0,
+  AGP 9.3.1, Kotlin 2.4.20, Java 17 target, minSdk 24 / targetSdk 36.
 
 ## Files that are not in Git (and why)
 
@@ -179,21 +196,34 @@ Requests arrive by email as `God / Goddess: … / Shloka: … / App language: �
 | `secrets.json` | Real AdMob IDs for release builds. Template: `secrets.example.json`. |
 | `android/key.properties` + the `.jks` | Play upload signing. Losing the keystore means no more updates. |
 | `android/app/google-services.json` | Firebase config. |
-| `symbols/` | Crashlytics de-obfuscation symbols of the **live** release. Every release build overwrites it, so back it up before building, and send test builds' `--split-debug-info` elsewhere. |
+| `symbols/` | Crashlytics de-obfuscation symbols of the **live** release. Every release build overwrites it (`build-release-aab.sh` writes there), so back it up before building, and send test builds' `--split-debug-info` elsewhere. A read-only copy of the live 1.0.0+1 symbols sits in `symbols/live_1.0.0+1/`. |
 | `pubspec.lock` | Ignored on `main`; tracked on `notifications`. |
 
 ## Commands
 
+Run from the project folder on the Mac, on `toolchain-upgrade` (or `main` once it is
+merged). The `.ps1` scripts are the Windows twins; on the Mac use the `.sh` ones.
+
 ```
 flutter pub get
-flutter analyze            # one known info: prefer_const_constructors in counter_screen.dart
-flutter run --dart-define-from-file=secrets.json     # or scripts/run-dev.sh | .ps1
-scripts/build-release-aab.sh   (or .ps1)            # obfuscated AAB, writes symbols/
+flutter analyze            # 0 errors/warnings; infos: prefer_const_constructors in counter_screen.dart + 21 material.dart deprecations from Flutter 3.50
+flutter run --dart-define-from-file=secrets.json     # or scripts/run-dev.sh
+flutter build apk --debug --dart-define-from-file=secrets.json
+scripts/build-release-aab.sh                        # obfuscated AAB for Play, writes symbols/
 dart run flutter_launcher_icons                     # after changing assets/app_logo.png
 ```
 
+Check build (no Play upload): keep `symbols/` safe by sending symbols to a scratch folder:
+`flutter build appbundle --release --dart-define-from-file=secrets.json --obfuscate --split-debug-info=<scratch folder>`,
+then the `keytool` check above, then delete the test bundle.
+
 ## Known gaps
 
+- On `toolchain-upgrade`, Flutter warns that the app and 9 plugins still apply the
+  separate Kotlin Gradle plugin; it builds today, but a later Flutter will refuse it.
+  Migrate the app to built-in Kotlin as its own task; plugins fix themselves as they
+  update.
+- `README.md` still shows Windows commands (`.ps1` scripts, a `keytool.exe` example).
 - `ReviewService.recordShare()` is never called (rate prompt never shows).
 - Daily reminder never scheduled on `main` (fixed on `notifications`).
 - `as` strings exist but the language isn't selectable.
