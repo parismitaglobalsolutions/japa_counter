@@ -51,6 +51,12 @@ dependencies:
   flutter_local_notifications: ^22.0.1
   timezone: ^0.11.0
 
+  # Idle re-engagement reminder. Needs real AlarmManager access (not
+  # flutter_local_notifications' zonedSchedule) so the fire-time callback
+  # can check the send cap and rotate the message — and so the reminder
+  # survives a reboot via its own boot receiver (rescheduleOnReboot).
+  android_alarm_manager_plus: ^4.0.4
+
   # Monetisation
   google_mobile_ads: ^9.0.0
 

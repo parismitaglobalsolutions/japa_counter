@@ -28,6 +28,14 @@
     <!-- Notification opt-in (Android 13+) and FCM broadcasts. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 
+    <!-- Lets the idle-reminder alarm (UsageReminderService) survive a
+         restart via android_alarm_manager_plus's own boot receiver
+         (rescheduleOnReboot). Without it, a user who restarts their phone
+         before the reminder is due never receives one — which is most
+         people, most weeks. Grants no access to anything; it only allows a
+         broadcast at boot so the alarm can be re-armed. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+
     <application
         android:label="Japa Counter"
         android:name="${applicationName}"

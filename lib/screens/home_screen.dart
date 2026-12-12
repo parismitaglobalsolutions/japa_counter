@@ -23,6 +23,7 @@ import '../services/update_service.dart';
 import '../utils/constants.dart';
 import '../widgets/feedback_dialog.dart';
 import '../widgets/marquee_text.dart';
+import '../widgets/notifications_off_banner.dart';
 import '../widgets/press_scale.dart';
 import '../widgets/progressive_image.dart';
 import '../widgets/section_header.dart';
@@ -89,7 +90,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(tr('yes_remind')),
+            child: Text(tr('continue_label')),
           ),
         ],
       ),
@@ -99,8 +100,29 @@ class _HomeScreenState extends State<HomeScreen> {
       final granted = await NotificationService.requestPermission();
       AppLog.event('notif_optin', params: {'granted': granted});
     } else {
-      AppLog.event('notif_optin', params: {'granted': false});
+      AppLog.event('notif_prompt_declined');
     }
+  }
+
+  /// Toggling the daily reminder is a separate decision from the generic
+  /// notification permission above — someone can want announcements but not
+  /// a daily nudge, or vice versa. Requests the OS permission here too,
+  /// since a user may reach this toggle without ever having seen the
+  /// generic dialog (e.g. it was declined, then they changed their mind
+  /// just for this one feature).
+  Future<void> _toggleDailyReminder(bool turningOn) async {
+    if (turningOn) {
+      final granted = await NotificationService.requestPermission();
+      if (!granted) return;
+      await NotificationService.scheduleDailyMorning(
+        title: tr('daily_reminder_title'),
+        body: tr('daily_reminder_body'),
+      );
+    } else {
+      await NotificationService.cancelDaily();
+    }
+    await SettingsService.setDailyReminder(turningOn);
+    AppLog.event('settings_daily_reminder', params: {'on': turningOn});
   }
 
   @override
@@ -217,6 +239,7 @@ class _HomeScreenState extends State<HomeScreen> {
         drawer: _HomeDrawer(
           onOpenHistory: _openHistory,
           onRequestDailyResetChange: _confirmDailyResetChange,
+          onToggleDailyReminder: _toggleDailyReminder,
         ),
         body: SafeArea(
           top: false,
@@ -280,6 +303,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
+                const NotificationsOffBanner(),
                 Expanded(
                   child: ValueListenableBuilder<String>(
                     valueListenable: RemoteConfigService.godsJson,
@@ -412,13 +436,50 @@ class _DailyResetSettingTile extends StatelessWidget {
   }
 }
 
+class _DailyReminderSettingTile extends StatelessWidget {
+  final Future<void> Function(bool turningOn) onRequestChange;
+
+  const _DailyReminderSettingTile({required this.onRequestChange});
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: SettingsService.dailyReminder,
+      builder: (_, on, __) => SwitchListTile(
+        value: on,
+        onChanged: (v) => onRequestChange(v),
+        dense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+        activeThumbColor: AppColors.primary,
+        activeTrackColor: AppColors.accent.withValues(alpha: 0.45),
+        secondary: Icon(
+          Icons.notifications_active_rounded,
+          size: 22,
+          color: on ? AppColors.primary : AppColors.textMuted,
+        ),
+        title: Text(
+          tr('daily_reminder_toggle'),
+          style: const TextStyle(
+            fontSize: 14.5,
+            fontWeight: FontWeight.w600,
+            color: AppColors.textDark,
+            fontFamilyFallback: ['NotoSans'],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _HomeDrawer extends StatefulWidget {
   final VoidCallback onOpenHistory;
   final Future<void> Function(bool turningOn) onRequestDailyResetChange;
+  final Future<void> Function(bool turningOn) onToggleDailyReminder;
 
   const _HomeDrawer({
     required this.onOpenHistory,
     required this.onRequestDailyResetChange,
+    required this.onToggleDailyReminder,
   });
 
   @override
@@ -557,6 +618,9 @@ class _HomeDrawerState extends State<_HomeDrawer> {
                     ),
                     _DailyResetSettingTile(
                       onRequestChange: widget.onRequestDailyResetChange,
+                    ),
+                    _DailyReminderSettingTile(
+                      onRequestChange: widget.onToggleDailyReminder,
                     ),
                     const Divider(height: 24, color: AppColors.divider),
                     Padding(
@@ -1005,12 +1069,14 @@ class _RequestGodSheetState extends State<_RequestGodSheet> {
         body: body,
         attachmentPaths: _image != null ? [_image!.path] : const [],
       ));
-      AppLog.event('god_request_sent', params: {'has_image': _image != null});
+      AppLog.event('god_request_sent',
+          params: {'has_image': _image != null, 'via': 'email_sender'});
       if (mounted) Navigator.of(context).pop();
     } catch (_) {
       final ok = await _mailtoFallback(to, subject, body);
       if (ok) {
-        AppLog.event('god_request_sent', params: {'via': 'mailto'});
+        AppLog.event('god_request_sent',
+            params: {'has_image': _image != null, 'via': 'mailto'});
         if (mounted) Navigator.of(context).pop();
       } else if (mounted) {
         final messenger = ScaffoldMessenger.of(context);

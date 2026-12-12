@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 import 'analytics_service.dart';
+import 'announcement_link_handler.dart';
 
 /// Schedules a gentle daily morning notification to bring users back each day —
 /// the single biggest driver of daily opens (and therefore ad revenue).
@@ -55,6 +56,10 @@ class NotificationService {
       onDidReceiveNotificationResponse: (response) {
         AppLog.event('notif_tap_local',
             params: {'payload': response.payload ?? ''});
+        final payload = response.payload;
+        if (payload != null && payload.startsWith('link:')) {
+          openAnnouncementLink(payload.substring('link:'.length));
+        }
       },
     );
     _ready = true;
@@ -78,8 +83,12 @@ class NotificationService {
   }
 
   /// Schedule (or reschedule) the daily 7 AM japa reminder.
-  static Future<void> scheduleDailyMorning(
-      {int hour = 7, int minute = 0}) async {
+  static Future<void> scheduleDailyMorning({
+    int hour = 7,
+    int minute = 0,
+    required String title,
+    required String body,
+  }) async {
     if (!_supported) return;
     await init();
 
@@ -99,8 +108,8 @@ class NotificationService {
 
     await _plugin.zonedSchedule(
       id: _dailyId,
-      title: '🕉️ सुप्रभात! Time for Japa',
-      body: 'Start your day with 108 beads of devotion — your mala is waiting.',
+      title: title,
+      body: body,
       scheduledDate: _nextInstanceOf(hour, minute),
       notificationDetails: details,
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
@@ -110,6 +119,21 @@ class NotificationService {
 
   static Future<void> cancelDaily() => _plugin.cancel(id: _dailyId);
 
+  /// Whether this app can currently post notifications at all — false both
+  /// when the runtime permission was never granted (or was revoked) AND
+  /// when the user switched the app's notifications off by hand in system
+  /// settings. Those two look identical to the user and have identical
+  /// consequences, so a bare permission check alone would miss the second
+  /// case entirely. Android-only: this app's notification features are all
+  /// Android-first, and iOS support is unverified elsewhere in the codebase.
+  static Future<bool> notificationsAllowed() async {
+    if (!Platform.isAndroid) return true;
+    await init();
+    final android = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    return await android?.areNotificationsEnabled() ?? true;
+  }
+
   /// Render an immediate system notification. Used by [MessagingService]
   /// to surface FCM messages that arrive while the app is in the
   /// foreground (Android hides those by default).
@@ -118,6 +142,7 @@ class NotificationService {
     String? title,
     String? body,
     required NotificationDetails details,
+    String? payload,
   }) async {
     if (!_supported) return;
     await init();
@@ -126,6 +151,7 @@ class NotificationService {
       title: title,
       body: body,
       notificationDetails: details,
+      payload: payload,
     );
   }
 

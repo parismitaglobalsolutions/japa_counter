@@ -10,6 +10,7 @@ import 'services/analytics_service.dart';
 import 'services/remote_config_service.dart';
 import 'services/settings_service.dart';
 import 'services/japa_store.dart';
+import 'services/usage_reminder_service.dart';
 import 'screens/splash_screen.dart';
 import 'widgets/global_loader.dart';
 
@@ -21,13 +22,17 @@ void main() async {
   await AppLog.init();
   AppLog.event('app_opened');
 
-  await LocaleService.load();
+  // These four don't depend on each other's results, so run them
+  // concurrently instead of one-by-one — RemoteConfigService.init() alone
+  // can take up to its 10s fetch timeout (see remote_config_service.dart),
+  // and there's no reason the other three should wait behind it.
+  await Future.wait([
+    LocaleService.load(),
+    SettingsService.load(),
+    JapaStore.init(),
+    RemoteConfigService.init(),
+  ]);
   AppLog.setKey('language', LocaleService.locale.value);
-
-  await SettingsService.load();
-  await JapaStore.init();
-
-  await RemoteConfigService.init();
 
   // Daily local notification (optional — wire scheduleDailyMorning() from
   // your home screen once the user opts in).
@@ -40,6 +45,11 @@ void main() async {
   // interstitials — fullscreen takeovers would break the meditative
   // flow of chanting. Monetisation is the bottom banner on every screen.
   AdService.init();
+
+  // Idle re-engagement nudge — resets its own clock/count on every open.
+  // initialize() must complete before onAppOpened() can schedule anything.
+  await UsageReminderService.initialize();
+  UsageReminderService.onAppOpened();
 
   runApp(const JapaCounterApp());
 }

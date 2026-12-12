@@ -12,6 +12,7 @@ class SettingsService {
   static const _kResetDailyMala = 'set_reset_daily_mala';
   static const _kCompletionSound = 'set_completion_sound';
   static const _kCompletionSoundVolume = 'set_completion_sound_volume';
+  static const _kDailyReminder = 'set_daily_reminder';
 
   /// Bell volume 10-100 (percent). Default = slider midpoint-ish.
   static const int defaultCompletionSoundVolume = 90;
@@ -35,6 +36,13 @@ class SettingsService {
   static final ValueNotifier<int> completionSoundVolume =
       ValueNotifier(defaultCompletionSoundVolume);
 
+  /// The 7 AM devotional reminder — a separate opt-in from the generic
+  /// notification-permission ask, so declining it doesn't also mean
+  /// declining announcements or the usage nudge. Default off: it's only
+  /// ever turned on by an explicit tap on this toggle, never implied by
+  /// answering the permission dialog.
+  static final ValueNotifier<bool> dailyReminder = ValueNotifier(false);
+
   static SharedPreferences? _prefs;
 
   static Future<void> load() async {
@@ -47,6 +55,7 @@ class SettingsService {
     completionSound.value = _prefs!.getBool(_kCompletionSound) ?? true;
     completionSoundVolume.value = _prefs!.getInt(_kCompletionSoundVolume) ??
         defaultCompletionSoundVolume;
+    dailyReminder.value = _prefs!.getBool(_kDailyReminder) ?? false;
   }
 
   static Future<void> setVibrationStrength(int amplitude) async {
@@ -83,5 +92,11 @@ class SettingsService {
     completionSoundVolume.value = percent.clamp(10, 100);
     _prefs ??= await SharedPreferences.getInstance();
     await _prefs!.setInt(_kCompletionSoundVolume, completionSoundVolume.value);
+  }
+
+  static Future<void> setDailyReminder(bool on) async {
+    dailyReminder.value = on;
+    _prefs ??= await SharedPreferences.getInstance();
+    await _prefs!.setBool(_kDailyReminder, on);
   }
 }

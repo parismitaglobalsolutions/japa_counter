@@ -32,6 +32,16 @@ class LocaleService {
         (saved != null && supported.contains(saved)) ? saved : _default;
   }
 
+  /// Reads the saved language directly from SharedPreferences, without
+  /// touching [locale] — for code that may run in a separate isolate with
+  /// no access to this one's in-memory `ValueNotifier` state (e.g. a
+  /// background alarm callback).
+  static Future<String> readSaved() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(_kLang);
+    return (saved != null && supported.contains(saved)) ? saved : _default;
+  }
+
   static Future<void> setLocale(String code) async {
     if (!supported.contains(code)) return;
     locale.value = code;

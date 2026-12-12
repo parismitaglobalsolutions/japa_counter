@@ -3,6 +3,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart' show Color;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'analytics_service.dart';
+import 'announcement_link_handler.dart';
 import 'notification_service.dart';
 
 /// FCM background handler. Must be top-level + `vm:entry-point` so Flutter
@@ -46,9 +47,11 @@ class MessagingService {
       if (initial != null) {
         AppLog.event('notif_tap_fcm_initial',
             params: {'id': initial.messageId ?? ''});
+        openAnnouncementLink(initial.data[kAnnouncementLinkKey]);
       }
       FirebaseMessaging.onMessageOpenedApp.listen((m) {
         AppLog.event('notif_tap_fcm', params: {'id': m.messageId ?? ''});
+        openAnnouncementLink(m.data[kAnnouncementLinkKey]);
       });
 
       _ready = true;
@@ -62,7 +65,8 @@ class MessagingService {
     final n = message.notification;
     if (n == null) return;
     AppLog.event('notif_received_foreground',
-        params: {'title': n.title ?? ''});
+        params: {'id': message.messageId ?? ''});
+    final link = message.data[kAnnouncementLinkKey];
     const details = NotificationDetails(
       android: AndroidNotificationDetails(
         _foregroundChannelId,
@@ -82,6 +86,10 @@ class MessagingService {
       title: n.title,
       body: n.body,
       details: details,
+      // Carries the link across to the tap handler in notification_service.dart
+      // — a foreground message has no RemoteMessage left to read from once
+      // it's just a status-bar entry, so the link has to travel as payload.
+      payload: (link != null && link.isNotEmpty) ? 'link:$link' : null,
     );
   }
 }
