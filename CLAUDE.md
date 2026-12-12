@@ -223,7 +223,9 @@ then the `keytool` check above, then delete the test bundle.
   separate Kotlin Gradle plugin; it builds today, but a later Flutter will refuse it.
   Migrate the app to built-in Kotlin as its own task; plugins fix themselves as they
   update.
-- `README.md` still shows Windows commands (`.ps1` scripts, a `keytool.exe` example).
+- `README.md` is still the template's README ("App Template v2", bootstrap steps,
+  four languages, a "Pre-launch checklist" that `CLAUDE.md` no longer has); only its
+  commands were updated for the Mac.
 - `ReviewService.recordShare()` is never called (rate prompt never shows).
 - Daily reminder never scheduled on `main` (fixed on `notifications`).
 - `as` strings exist but the language isn't selectable.

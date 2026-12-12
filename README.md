@@ -37,8 +37,8 @@ See [`CLAUDE.md`](CLAUDE.md) for the **complete inventory**. Highlights:
   `tools:node="remove"` (passes the "Photo and Video Permissions"
   policy out of the box).
 - **Privacy policy** — HTML + Markdown templates with placeholders.
-- **Release build scripts** — `run-dev.ps1`, `build-release.ps1`,
-  `build-release-aab.ps1`.
+- **Release build scripts** — `run-dev.sh`, `build-release.sh`,
+  `build-release-aab.sh` (macOS/Linux), with `.ps1` twins for Windows.
 
 ---
 
@@ -46,7 +46,7 @@ See [`CLAUDE.md`](CLAUDE.md) for the **complete inventory**. Highlights:
 
 ### 1. Copy the template
 
-```powershell
+```bash
 cp -r app_template_v2/ my_new_app/
 cd my_new_app/
 ```
@@ -84,16 +84,18 @@ cd my_new_app/
 
 ### 6. Set up release signing
 
-```powershell
-# Generate the keystore (back it up to USB + cloud — losing it locks
-# you out of your own app forever).
-& "C:\path\to\jdk\bin\keytool.exe" -genkey -v `
-  -keystore C:\Users\yourname\my-app-release-key.jks `
-  -keyalg RSA -keysize 2048 -validity 10000 -alias myapp
+Generate the keystore in your home folder. Back it up to USB + cloud:
+losing it locks you out of your own app forever. `keytool` comes with
+Android Studio's bundled Java.
+
+```bash
+keytool -genkey -v -keystore ~/my-app-release-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias myapp
 ```
 
-Then copy `android/key.properties.template` → `android/key.properties`
-and fill in the four values.
+Then `chmod 600 ~/my-app-release-key.jks`, copy
+`android/key.properties.template` → `android/key.properties`
+(`chmod 600` it too) and fill in the four values. `storeFile` takes the
+keystore's absolute path, for example `/Users/<you>/my-app-release-key.jks`.
 
 ### 7. Privacy policy
 
@@ -112,10 +114,10 @@ Play Console → App content → Privacy policy.
 
 ### 8. First run
 
-```powershell
+```bash
 flutter pub get
 flutter pub run flutter_launcher_icons   # regenerate launcher icons
-./scripts/run-dev.ps1                    # launches with secrets.json
+./scripts/run-dev.sh                     # launches with secrets.json
 ```
 
 You should see your splash → home stub. Now build YOUR features inside
@@ -128,9 +130,11 @@ You should see your splash → home stub. Now build YOUR features inside
 ```
 flutter pub get
 flutter analyze
-flutter run --dart-define-from-file=secrets.json    # or ./scripts/run-dev.ps1
-./scripts/build-release-aab.ps1                     # for Play Console
+flutter run --dart-define-from-file=secrets.json    # or ./scripts/run-dev.sh
+./scripts/build-release-aab.sh                      # for Play Console
 ```
+
+On Windows, use the `.ps1` twins in `scripts/` instead.
 
 ---
 
@@ -174,7 +178,7 @@ See the comprehensive checklist in [`CLAUDE.md`](CLAUDE.md) under
 4. Privacy policy hosted at a public URL.
 5. 5 phone screenshots ready.
 6. Short + long descriptions written.
-7. `./scripts/build-release-aab.ps1` produces a clean AAB.
+7. `./scripts/build-release-aab.sh` produces a clean AAB.
 8. Tested release AAB on real device (not just debug).
 9. Crashlytics dashboard enabled, test crash verified.
 10. Internal testing track set up, 3+ days of testing.
