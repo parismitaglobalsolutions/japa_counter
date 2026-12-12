@@ -1,184 +1,155 @@
-# App Template v2
+# Japa Counter
 
-Reusable Flutter starter — **Firebase + AdMob + i18n + notifications +
-in-app update/review + progressive image loader + senior-friendly UI
-patterns**, all wired and tested in production (extracted from the
-Shayari app).
+A digital mala for mantra japa. Pick a deity, optionally pick one of its
+shlokas, then tap or swipe a bead strand to count to 108. Completed malas
+are kept day by day in a history screen.
 
-The goal: skip 1–2 weeks of plumbing on every new app. Copy this
-folder, swap branding, build features.
+- **Platform:** Android ([Google Play](https://play.google.com/store/apps/details?id=com.parismitaglobalsolutions.japa_counter)),
+  live since July 2026. There is no iOS build.
+- **Languages:** Hindi (default), English and Gujarati, switchable at any time.
+- **Ads:** a single bottom banner, which can be hidden in the counter's menu.
+  No full-screen ads.
 
----
-
-## What's already built
-
-See [`CLAUDE.md`](CLAUDE.md) for the **complete inventory**. Highlights:
-
-- **Crash + analytics** — `AppLog` facade over Crashlytics + Firebase
-  Analytics with breadcrumbs and screen tracking.
-- **Remote Config** — maintenance mode, force update, your custom flags.
-- **Notifications** — local daily-reminder scaffold + FCM with
-  foreground rendering.
-- **AdMob** — banner widget + frequency-capped interstitial with
-  test-device protection.
-- **In-app update + in-app review** — both wired with happy-moment
-  counter.
-- **Multi-language (4 langs by default)** — Hindi (default), English,
-  Gujarati, Assamese. Instant runtime switching via popup.
-- **Progressive image loader** — Instagram-style blur→sharp for any
-  remote image.
-- **Global loader** — app-wide blocking spinner you can call from
-  anywhere (`Loader.show()` / `Loader.hide()` / `Loader.wrap()`).
-- **Splash with version** — animated logo + auto-detected app version.
-- **Maintenance gate** — Remote-Config-driven full-screen takeover.
-- **Senior-friendly UI patterns** — large tap targets, icon+label
-  buttons, no bottom overflow.
-- **Play-Store-compliant manifest** — media permissions stripped via
-  `tools:node="remove"` (passes the "Photo and Video Permissions"
-  policy out of the box).
-- **Privacy policy** — HTML + Markdown templates with placeholders.
-- **Release build scripts** — `run-dev.sh`, `build-release.sh`,
-  `build-release-aab.sh` (macOS/Linux), with `.ps1` twins for Windows.
+Contributor and maintainer notes, including the full feature map, design
+system and release rules, are in [`CLAUDE.md`](CLAUDE.md).
 
 ---
 
-## Bootstrap a new app from this template (10–15 min)
+## Features
 
-### 1. Copy the template
+- **Deity grid** with search across every language, "Continue" cards for
+  malas in progress, and a "Suggest a Deity" form.
+- **Shlokas:** a deity with one shloka uses it automatically; with several,
+  a picker opens, and the choice can be changed mid-mala.
+- **Counter:** a vertical bead strand with a glowing sumeru bead, tulsi or
+  rudraksha mala styles, vibration with adjustable strength, and a
+  completion bell with adjustable volume.
+- **History:** completed malas per deity, per day. An optional daily reset
+  starts each day's count from zero.
+- **Suggest a Deity:** name, shloka, note and an optional photo, sent by
+  email from the user's own mail app. Nothing is stored on a server.
 
-```bash
-cp -r app_template_v2/ my_new_app/
-cd my_new_app/
+## How deities are delivered
+
+Deities, shlokas and images come from the Firebase Remote Config parameter
+`gods_json`, so new deities reach users without a store release. Each entry
+looks like:
+
+```json
+{
+  "key": "god_ganesh",
+  "image": "https://…/ganesh.jpg",
+  "name": { "en": "…", "hi": "…", "gu": "…" },
+  "shlokas": [
+    {
+      "title": { "en": "…", "hi": "…", "gu": "…" },
+      "description": { "en": "…", "hi": "…", "gu": "…" },
+      "text": { "en": "…", "hi": "…", "gu": "…" }
+    }
+  ]
+}
 ```
 
-### 2. Pick names
+A missing `image` shows a gradient tile. If `gods_json` is empty or invalid,
+the app falls back to its built-in list (`kDefaultGods` in
+`lib/models/god.dart`). [`firebase/remote_config.json`](firebase/remote_config.json)
+is the local backup of the console template; keep it in sync after every
+change, and validate the JSON before publishing.
 
-- **Dart package** (snake_case) — edit `pubspec.yaml` line `name:`.
-- **Android package** (reverse-DNS) — see "Renaming the app" below.
+## Built with
 
-### 3. Replace the brand assets
+- **Flutter** (Dart), Android only.
+- **Firebase:** Crashlytics, Analytics, Remote Config, Cloud Messaging.
+- **Google Mobile Ads** (banner), **Play in-app update** and **in-app review**.
+- **Hive** for counts and history, **SharedPreferences** for settings.
+- Poppins with Noto Sans as the fallback for Indic scripts.
 
-- `assets/app_logo.png` — used in splash + launcher icon.
-- `android/app/src/main/res/drawable/ic_notification.xml` — monochrome
-  silhouette for notifications. Customise path data to your brand glyph.
-- `android/app/src/main/res/values/colors.xml` →
-  `notification_color`.
-- `AppColors` in `lib/utils/constants.dart` — primary, secondary, etc.
+## Project layout
 
-### 4. Set up Firebase
-
-1. https://console.firebase.google.com → new project.
-2. Add an Android app with your real package name.
-3. Download `google-services.json` → drop into `android/app/`.
-4. Enable Analytics, Crashlytics, Remote Config, Cloud Messaging.
-
-### 5. Set up AdMob
-
-1. https://apps.admob.com → new app + 1 Banner + 1 Interstitial unit.
-2. Replace the test app ID in `AndroidManifest.xml`
-   (`com.google.android.gms.ads.APPLICATION_ID`).
-3. Copy `secrets.example.json` → `secrets.json` and fill in the 3
-   AdMob IDs.
-4. Add your dev device ID to `AdConfig.testDeviceIds` so YOU see test
-   ads even with real unit IDs configured.
-
-### 6. Set up release signing
-
-Generate the keystore in your home folder. Back it up to USB + cloud:
-losing it locks you out of your own app forever. `keytool` comes with
-Android Studio's bundled Java.
-
-```bash
-keytool -genkey -v -keystore ~/my-app-release-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias myapp
+```
+lib/
+  main.dart            app start: Splash → maintenance gate → Home
+  models/god.dart      deity and shloka model, gods_json parsing, built-in list
+  screens/             home, counter, history, splash, maintenance
+  services/            Firebase, ads, Remote Config, storage, settings,
+                       sound, notifications, locale, share, update, review
+  widgets/             shared UI building blocks
+  l10n/app_strings.dart  every user-visible string, per language
+  utils/constants.dart   design tokens (colours, spacing, shadows) and config
+assets/                logo, fonts, mala bead images, completion sound
+firebase/              Remote Config template backup
+privacy/               privacy policy (privacy_policy.html is the real one)
+scripts/               run and release scripts (.sh, with .ps1 twins for Windows)
 ```
 
-Then `chmod 600 ~/my-app-release-key.jks`, copy
-`android/key.properties.template` → `android/key.properties`
-(`chmod 600` it too) and fill in the four values. `storeFile` takes the
-keystore's absolute path, for example `/Users/<you>/my-app-release-key.jks`.
+---
 
-### 7. Privacy policy
+## Getting started
 
-Open `privacy/privacy_policy.html` and find-and-replace these
-placeholders:
+### Prerequisites
 
-- `{{APP_NAME}}` — e.g. "My App"
-- `{{PACKAGE_NAME}}` — e.g. `com.you.myapp`
-- `{{DEVELOPER_NAME}}` — your company / your name
-- `{{CONTACT_EMAIL}}` — support email
-- `{{EFFECTIVE_DATE}}` — today
-- `{{THIRD_PARTY_API}}` — only if you use one beyond Firebase+AdMob
+- Flutter, newest stable.
+- Android Studio, with the Android SDK and its bundled Java.
 
-Host on GitHub Pages (free, 10 min — see `CLAUDE.md`) → paste URL into
-Play Console → App content → Privacy policy.
+### Private files
 
-### 8. First run
+These are git-ignored and never committed. The app will not build for
+release without them.
+
+| File | Where it comes from |
+|---|---|
+| `secrets.json` | Copy [`secrets.example.json`](secrets.example.json) and fill in the real AdMob IDs. |
+| `android/app/google-services.json` | Firebase console → Project settings → the Android app. |
+| `android/key.properties` | Copy [`android/key.properties.template`](android/key.properties.template) and point it at the upload keystore. Without it, release builds fall back to debug signing, which Play rejects. |
+
+Set `chmod 600` on `secrets.json`, `key.properties` and the keystore.
+
+### Run
 
 ```bash
 flutter pub get
-flutter pub run flutter_launcher_icons   # regenerate launcher icons
-./scripts/run-dev.sh                     # launches with secrets.json
+./scripts/run-dev.sh
 ```
 
-You should see your splash → home stub. Now build YOUR features inside
-`lib/screens/home_screen.dart`.
+`run-dev.sh` is `flutter run --dart-define-from-file=secrets.json`, which
+injects the build-time secrets.
 
----
+### Check
 
-## Commands
-
-```
-flutter pub get
+```bash
 flutter analyze
-flutter run --dart-define-from-file=secrets.json    # or ./scripts/run-dev.sh
-./scripts/build-release-aab.sh                      # for Play Console
+flutter build apk --debug --dart-define-from-file=secrets.json
 ```
 
-On Windows, use the `.ps1` twins in `scripts/` instead.
+There are no automated tests yet.
 
 ---
 
-## Add a new language
+## Releasing
+
+```bash
+./scripts/build-release-aab.sh
+```
+
+This builds an obfuscated AAB at
+`build/app/outputs/bundle/release/app-release.aab` and writes its crash
+symbols to `symbols/`, overwriting the previous ones. Back up `symbols/`
+first and keep it private: it is what turns the obfuscated crash reports of
+that release back into readable ones.
+
+Before uploading a build to production, test the release build on a real
+phone through Play's internal testing track. Debug builds don't show
+problems that only appear after code shrinking.
+
+## Adding a language
 
 1. Add the ISO code to `LocaleService.supported` in
    `lib/services/locale_service.dart`.
-2. Add a human label in `LocaleService.labelFor`.
+2. Add its label in `LocaleService.labelFor`.
 3. Translate every key in `lib/l10n/app_strings.dart`.
-4. The language picker in the AppBar picks it up automatically.
+4. Check the deity names and shlokas in `gods_json` have that language too.
 
-To change the **default** language: edit `LocaleService._default`.
+## Privacy
 
----
-
-## Renaming the app
-
-Find-replace across the project (exclude `build/`, `.dart_tool/`,
-`android/.gradle/`):
-
-- `pubspec.yaml` → `name:`
-- `android/app/build.gradle.kts` → `namespace` + `applicationId`
-- `android/app/src/main/AndroidManifest.xml` → `android:label`
-- `android/app/src/main/kotlin/com/.../template_app/MainActivity.kt`
-  — both the `package` line AND the folder path.
-- `lib/services/share_app_service.dart` → `_packageName` constant.
-- `lib/main.dart` → `MaterialApp(title: 'App Template', ...)`.
-- `lib/l10n/app_strings.dart` → `app_name`, `share_app_subject`.
-- `lib/screens/splash_screen.dart` → wordmark Text.
-
----
-
-## Pre-launch checklist
-
-See the comprehensive checklist in [`CLAUDE.md`](CLAUDE.md) under
-**"Pre-launch checklist"**. The condensed version:
-
-1. Keystore generated + backed up + `key.properties` filled.
-2. Real Firebase project + `google-services.json` in place.
-3. Real AdMob IDs in `secrets.json` + Manifest App ID updated.
-4. Privacy policy hosted at a public URL.
-5. 5 phone screenshots ready.
-6. Short + long descriptions written.
-7. `./scripts/build-release-aab.sh` produces a clean AAB.
-8. Tested release AAB on real device (not just debug).
-9. Crashlytics dashboard enabled, test crash verified.
-10. Internal testing track set up, 3+ days of testing.
+The app's privacy policy is
+[`privacy/privacy_policy.html`](privacy/privacy_policy.html).
