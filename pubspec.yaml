@@ -24,7 +24,7 @@ dependencies:
   # permissions — see AndroidManifest notes) + native email intent so
   # the image actually attaches (mailto: can't carry attachments).
   image_picker: ^1.1.2
-  flutter_email_sender: ^7.0.0
+  flutter_email_sender: ^8.0.0
 
   # Real vibrator access — HapticFeedback.selectionClick silently no-ops
   # on many Android devices when system touch-feedback is off.

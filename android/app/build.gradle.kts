@@ -32,10 +32,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
-    }
-
     defaultConfig {
         applicationId = "com.parismitaglobalsolutions.japa_counter"
         minSdk = flutter.minSdkVersion
@@ -76,6 +72,13 @@ android {
 
     buildFeatures {
         buildConfig = true
+    }
+}
+
+// Kotlin 2.4 rejects the old `android { kotlinOptions { … } }` block.
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
 }
 

@@ -45,3 +45,6 @@ symbols/
 # IDE project files — machine-local, not meant to be shared.
 .idea/
 *.iml
+
+# macOS Finder metadata
+.DS_Store
